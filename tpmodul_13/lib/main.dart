@@ -49,13 +49,21 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  void simpanData() async {
+  void simpanData({String? id}) async {
     if (nameController.text.trim().isEmpty) return;
 
-    await firebaseController.createUsers(
-      nameController.text.trim(),
-      descController.text.trim(),
-    );
+    if (id == null) {
+      await firebaseController.createUsers(
+        nameController.text.trim(),
+        descController.text.trim(),
+      );
+    } else {
+      await firebaseController.updateUsers(
+        id,
+        nameController.text.trim(),
+        descController.text.trim(),
+      );
+    }
 
     nameController.clear();
     descController.clear();
@@ -65,7 +73,19 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void showInput() {
+  void hapusData(String id) async {
+    await firebaseController.deleteUsers(id);
+  }
+
+  void showInput({String? id, String? currentName, String? currentDesc}) {
+    if (id != null) {
+      nameController.text = currentName ?? '';
+      descController.text = currentDesc ?? '';
+    } else {
+      nameController.clear();
+      descController.clear();
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -92,9 +112,9 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Tambah User Baru',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              id == null ? 'Tambah User Baru' : 'Edit User',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -122,7 +142,7 @@ class _HomePageState extends State<HomePage> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: simpanData,
+                onPressed: () => simpanData(id: id),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF3F5185),
                   foregroundColor: Colors.white,
@@ -179,6 +199,7 @@ class _HomePageState extends State<HomePage> {
             itemCount: docs.length,
             itemBuilder: (context, index) {
               final data = docs[index].data() as Map<String, dynamic>;
+              final docId = docs[index].id;
               return Card(
                 elevation: 1,
                 color: Colors.white,
@@ -209,6 +230,23 @@ class _HomePageState extends State<HomePage> {
                       fontSize: 13,
                       color: Colors.grey[600],
                     ),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blue),
+                        onPressed: () => showInput(
+                          id: docId,
+                          currentName: data['name'],
+                          currentDesc: data['description'],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => hapusData(docId),
+                      ),
+                    ],
                   ),
                 ),
               );
